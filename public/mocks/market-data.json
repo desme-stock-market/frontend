@@ -1,0 +1,36 @@
+{
+  "candles": [
+    { "time": 1701388800, "open": 50000, "high": 51200, "low": 49800, "close": 51000 },
+    { "time": 1701475200, "open": 51000, "high": 52500, "low": 50500, "close": 52000 },
+    { "time": 1701561600, "open": 52000, "high": 52800, "low": 51200, "close": 51500 },
+    { "time": 1701648000, "open": 51500, "high": 53000, "low": 51000, "close": 52800 },
+    { "time": 1701734400, "open": 52800, "high": 54000, "low": 52500, "close": 53500 },
+    { "time": 1701820800, "open": 53500, "high": 54500, "low": 52800, "close": 53200 },
+    { "time": 1701907200, "open": 53200, "high": 54800, "low": 53000, "close": 54500 }
+  ],
+  "orderbook": {
+    "bids": [
+      { "price": 54400, "amount": 1.5 },
+      { "price": 54300, "amount": 2.3 },
+      { "price": 54200, "amount": 3.1 },
+      { "price": 54100, "amount": 1.8 },
+      { "price": 54000, "amount": 4.2 },
+      { "price": 53900, "amount": 2.7 },
+      { "price": 53800, "amount": 3.5 },
+      { "price": 53700, "amount": 1.9 }
+    ],
+    "asks": [
+      { "price": 54500, "amount": 1.2 },
+      { "price": 54600, "amount": 2.1 },
+      { "price": 54700, "amount": 1.7 },
+      { "price": 54800, "amount": 3.4 },
+      { "price": 54900, "amount": 2.8 },
+      { "price": 55000, "amount": 4.1 },
+      { "price": 55100, "amount": 1.6 },
+      { "price": 55200, "amount": 2.9 }
+    ]
+  },
+  "currentPrice": 54500,
+  "volume24h": 1234.56,
+  "change24h": 2.5
+}

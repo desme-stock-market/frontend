@@ -1,9 +1,8 @@
-export interface Candle {
-  time: number
-  open: number
-  high: number
-  low: number
-  close: number
+export interface MarketSnapshot {
+  symbol: string
+  last_price: number
+  last_volume: number
+  timestamp: number
 }
 
 export interface OrderbookItem {
@@ -11,34 +10,34 @@ export interface OrderbookItem {
   amount: number
 }
 
-export interface MarketData {
-  candles: Candle[]
-  orderbook: {
-    bids: OrderbookItem[]
-    asks: OrderbookItem[]
-  }
-  currentPrice: number
-  volume24h: number
-  change24h: number
-}
-
-export interface CreateOrderRequest {
-  type: 'buy' | 'sell'
-  price: number
-  amount: number
-}
-
 class ApiClient {
-  private baseUrl = ''
+  private intervalId: number | null = null
 
-  async getMarketData(): Promise<MarketData> {
-    const response = await fetch(`${this.baseUrl}/mocks/market-data.json`)
-    return response.json()
+  subscribeToMarket(callback: (data: MarketSnapshot) => void): () => void {
+    const fetchData = async () => {
+      try {
+        const response = await fetch('/api/market')
+        const data = await response.json()
+        callback(data)
+      } catch (error) {
+        console.error('Failed to fetch market data:', error)
+      }
+    }
+
+    fetchData()
+    this.intervalId = setInterval(fetchData, 1000) as any
+
+    return () => {
+      if (this.intervalId) {
+        clearInterval(this.intervalId)
+        this.intervalId = null
+      }
+    }
   }
 
-  async createOrder(order: CreateOrderRequest): Promise<{ success: boolean; orderId: string }> {
-    await new Promise(resolve => setTimeout(resolve, 500))
-    return { success: true, orderId: Math.random().toString(36).substr(2, 9) }
+  async getOrderbook(): Promise<{ bids: OrderbookItem[]; asks: OrderbookItem[] }> {
+    const response = await fetch('/api/orderbook')
+    return response.json()
   }
 }
 

@@ -1,42 +1,63 @@
 import { defineStore } from 'pinia'
-import { apiClient, type MarketData, type CreateOrderRequest } from '~/utils/api-client'
+import { apiClient, type MarketSnapshot, type OrderbookItem } from '~/utils/api-client'
 
 export const useMarketStore = defineStore('market', {
   state: () => ({
-    marketData: null as MarketData | null,
-    loading: false,
+    currentPrice: 0,
+    lastVolume: 0,
+    symbol: 'TOKEN',
+    priceHistory: [] as Array<{ time: number; value: number }>,
+    bids: [] as OrderbookItem[],
+    asks: [] as OrderbookItem[],
+    loading: true,
     error: null as string | null,
   }),
 
   getters: {
-    candles: (state) => state.marketData?.candles || [],
-    orderbook: (state) => state.marketData?.orderbook || { bids: [], asks: [] },
-    currentPrice: (state) => state.marketData?.currentPrice || 0,
-    volume24h: (state) => state.marketData?.volume24h || 0,
-    change24h: (state) => state.marketData?.change24h || 0,
+    priceChange: (state) => {
+      if (state.priceHistory.length < 2) return 0
+      const first = state.priceHistory[0].value
+      const last = state.priceHistory[state.priceHistory.length - 1].value
+      return ((last - first) / first) * 100
+    },
   },
 
   actions: {
-    async fetchMarketData() {
+    startStream() {
       this.loading = true
       this.error = null
-      try {
-        this.marketData = await apiClient.getMarketData()
-      } catch (e) {
-        this.error = e instanceof Error ? e.message : 'Unknown error'
-      } finally {
+
+      const unsubscribe = apiClient.subscribeToMarket((data: MarketSnapshot) => {
+        this.currentPrice = data.last_price
+        this.lastVolume = data.last_volume
+        this.symbol = data.symbol
         this.loading = false
-      }
+
+        this.priceHistory.push({ time: data.timestamp, value: data.last_price })
+        // Keep all history for full chart
+        if (this.priceHistory.length > 1000) {
+          this.priceHistory.shift()
+        }
+      })
+
+      this.startOrderbookPolling()
+
+      return unsubscribe
     },
 
-    async createOrder(order: CreateOrderRequest) {
-      try {
-        const result = await apiClient.createOrder(order)
-        await this.fetchMarketData()
-        return result
-      } catch (e) {
-        throw e instanceof Error ? e : new Error('Failed to create order')
+    async startOrderbookPolling() {
+      const poll = async () => {
+        try {
+          const data = await apiClient.getOrderbook()
+          this.bids = data.bids
+          this.asks = data.asks
+        } catch (e) {
+          console.error('Failed to fetch orderbook:', e)
+        }
       }
+
+      poll()
+      setInterval(poll, 2000)
     },
   },
 })

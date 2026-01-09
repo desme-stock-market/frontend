@@ -6,6 +6,7 @@
 
 <script setup lang="ts">
 import { Chart, registerables } from 'chart.js'
+import { useMarketStore } from '~/stores/market'
 
 Chart.register(...registerables)
 
@@ -13,9 +14,19 @@ const props = defineProps<{
   data: Array<{ time: number; value: number }>
 }>()
 
+const marketStore = useMarketStore()
 const chartCanvas = ref<HTMLCanvasElement>()
 let chart: Chart | null = null
 let zoomPlugin: any = null
+let isLoadingMore = false
+
+function loadMoreHistory() {
+  if (isLoadingMore || !marketStore.hasMoreHistory) return
+  isLoadingMore = true
+  marketStore.loadMoreHistory().finally(() => {
+    isLoadingMore = false
+  })
+}
 
 onMounted(async () => {
   if (!chartCanvas.value) return
@@ -74,12 +85,24 @@ onMounted(async () => {
           pan: {
             enabled: true,
             mode: 'x',
+            onPanComplete: ({ chart }) => {
+              const xScale = chart.scales.x
+              if (xScale.min <= 10) {
+                loadMoreHistory()
+              }
+            }
           },
           zoom: {
             wheel: {
               enabled: true,
             },
             mode: 'x',
+            onZoomComplete: ({ chart }) => {
+              const xScale = chart.scales.x
+              if (xScale.min <= 10) {
+                loadMoreHistory()
+              }
+            }
           },
         }
       },

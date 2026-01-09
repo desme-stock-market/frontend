@@ -3,11 +3,11 @@ import { Kafka } from 'kafkajs'
 let consumer: any = null
 let isConnected = false
 
-async function getConsumer() {
+async function getConsumer(brokers: string) {
   if (!consumer) {
     const kafka = new Kafka({
       clientId: 'frontend-api',
-      brokers: [process.env.KAFKA_BROKERS || 'localhost:9092'],
+      brokers: [brokers || 'localhost:9092'],
     })
     consumer = kafka.consumer({ groupId: 'frontend-stream' })
     await consumer.connect()
@@ -18,8 +18,10 @@ async function getConsumer() {
 }
 
 export default defineEventHandler(async (event) => {
+  const config = useRuntimeConfig()
+  console.log('[MARKET-STREAM] kafkaBrokers:', config.kafkaBrokers)
   const stream = createEventStream(event)
-  const consumer = await getConsumer()
+  const consumer = await getConsumer(config.kafkaBrokers || 'host.docker.internal:30092')
 
   if (!isConnected) {
     consumer.run({

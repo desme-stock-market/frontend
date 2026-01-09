@@ -11,6 +11,8 @@ export const useMarketStore = defineStore('market', {
     asks: [] as OrderbookItem[],
     loading: true,
     error: null as string | null,
+    historyOffset: 0,
+    hasMoreHistory: true,
   }),
 
   getters: {
@@ -23,9 +25,38 @@ export const useMarketStore = defineStore('market', {
   },
 
   actions: {
-    startStream() {
+    async loadMoreHistory() {
+      if (!this.hasMoreHistory) return
+
+      try {
+        const history = await $fetch(`/api/trades-history?limit=200&offset=${this.historyOffset}`)
+        if (Array.isArray(history) && history.length > 0) {
+          const newData = history.reverse().map((trade: any) => ({
+            time: new Date(trade.timestamp).getTime(),
+            value: parseFloat(trade.price)
+          }))
+          this.priceHistory = [...newData, ...this.priceHistory]
+          this.historyOffset += history.length
+          if (history.length < 200) {
+            this.hasMoreHistory = false
+          }
+        } else {
+          this.hasMoreHistory = false
+        }
+      } catch (e) {
+        console.error('Failed to load more history:', e)
+      }
+    },
+
+    async startStream() {
       this.loading = true
       this.error = null
+
+      // Load initial chunk
+      await this.loadMoreHistory()
+      if (this.priceHistory.length > 0) {
+        this.currentPrice = this.priceHistory[this.priceHistory.length - 1].value
+      }
 
       const unsubscribe = apiClient.subscribeToMarket((data: MarketSnapshot) => {
         this.currentPrice = data.last_price
@@ -34,8 +65,7 @@ export const useMarketStore = defineStore('market', {
         this.loading = false
 
         this.priceHistory.push({ time: data.timestamp, value: data.last_price })
-        // Keep all history for full chart
-        if (this.priceHistory.length > 1000) {
+        if (this.priceHistory.length > 5000) {
           this.priceHistory.shift()
         }
       })
